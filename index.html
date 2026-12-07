@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feeling the Heat: heatwaves and AI's environmental footprint in French regional press</title>
+<meta name="description" content="A scroll story across France's 32 regional press areas: did hotter summers come with more local news about AI's environmental impact?">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="viz-root">
+
+  <div id="map" aria-label="3D map of the 32 French regional press areas" role="img"></div>
+
+  <!-- Fixed chrome: current layer, legend, table button -->
+  <div class="chrome">
+    <div class="seg" id="modeSwitch" role="group" aria-label="Map layer">
+      <button data-mode="heat2025">Heat 2025</button>
+      <button data-mode="heat2026">Heat 2026</button>
+      <button data-mode="heatchange">Heat change</button>
+      <button data-mode="datacenters">Data centers</button>
+      <button data-mode="excess">Regional excess</button>
+    </div>
+    <div class="legend card" id="legend" aria-live="polite"></div>
+    <button class="ghost" id="tableBtn">Table of all 32 areas</button>
+  </div>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <main class="story" id="story">
+
+    <section class="step hero" data-mode="outline" data-view="france-flat">
+      <div class="card">
+        <p class="kicker">Sciences Po · Digital and AI-related challenges · Team Capuccino</p>
+        <h1>Feeling the Heat</h1>
+        <p class="lede">Summer 2026 brought far more heatwave alerts to France than summer 2025. Did local newspapers in the hotter areas write more about <strong>AI's own environmental footprint</strong>, meaning the electricity, water and land used by data centers?</p>
+        <p class="note">We follow 32 regional press areas through two summers (1 June – 31 August). Scroll down to start.</p>
+        <div class="scrollcue" aria-hidden="true">↓</div>
+      </div>
+    </section>
+
+    <section class="step" data-mode="outline" data-view="france-flat">
+      <div class="card">
+        <h2>32 newspapers, 96 départements</h2>
+        <p>Each mainland département is assigned to the regional daily with the highest circulation that publishes a local edition there. That gives <strong>32 press areas</strong>, from <em>Ouest-France</em> (12 départements) to single-département titles like <em>Vosges Matin</em>.</p>
+        <p class="note">The thin lines inside each area are département borders. Heat and data-center data are measured by département, then grouped into areas. Hover over any area for its details.</p>
+      </div>
+    </section>
+
+    <section class="step" data-mode="heat2025" data-view="france-tilt">
+      <div class="card">
+        <h2>Summer 2025</h2>
+        <p>The height of each area shows the <strong>number of days with an orange or red heatwave alert</strong> from Météo-France, averaged over its départements.</p>
+        <p data-fill="heat2025"></p>
+      </div>
+    </section>
+
+    <section class="step" data-mode="heat2026" data-view="france-tilt">
+      <div class="card">
+        <h2>Summer 2026</h2>
+        <p data-fill="heat2026"></p>
+      </div>
+    </section>
+
+    <section class="step" data-mode="heatchange" data-view="france-tilt-south">
+      <div class="card">
+        <h2>The heat shock: 2026 minus 2025</h2>
+        <p>The height now shows the <em>change</em> in alert days. This is the exposure in our analysis.</p>
+        <p data-fill="heatchange"></p>
+        <p class="note">An area's average can hide spread. The tooltip gives the range across its départements.</p>
+      </div>
+    </section>
+
+    <section class="step" data-mode="datacenters" data-view="france-tilt">
+      <div class="card">
+        <h2>Where the data centers are</h2>
+        <p data-fill="datacenters"></p>
+        <p class="note">Source: the participative map <em>Le nuage était sous nos pieds</em> (ODbL), as of 23 Nov 2026. Some planned projects may have been announced after summer 2026.</p>
+      </div>
+    </section>
+
+    <section class="step" data-mode="national" data-view="france-flat">
+      <div class="card">
+        <h2>The national baseline</h2>
+        <p>Media Cloud gives us the web articles that mention AI. We count how many of them discuss AI's or data centers' energy, water, land use or emissions, whatever their tone.</p>
+        <div class="stats" data-fill="national"></div>
+        <p data-fill="national-text"></p>
+      </div>
+    </section>
+
+    <section class="step" data-mode="excess" data-view="france-tilt">
+      <div class="card">
+        <h2>Regional excess over the national trend</h2>
+        <p><strong>Colour</strong> shows how much an area's share changed <em>beyond</em> the national change: <span class="sw" style="--c:var(--div-pos)"></span>red means it rose more than nationally, <span class="sw" style="--c:var(--div-neg)"></span>blue less. <strong>Height</strong> is still the heat change.</p>
+        <p data-fill="excess"></p>
+        <p class="note" data-fill="excluded"></p>
+      </div>
+    </section>
+
+    <section class="step wide" data-mode="excess" data-view="france-tilt-right">
+      <div class="card">
+        <h2>H1: did hotter areas give it more attention?</h2>
+        <p data-fill="h1"></p>
+        <figure class="chart">
+          <figcaption>Regional excess (pp) against change in orange/red alert days, 15 press areas. Point size reflects the number of AI articles.</figcaption>
+          <div id="scatter"></div>
+          <div class="chart-legend" id="scatterLegend"></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="step wide" data-mode="excess" data-view="france-tilt-right">
+      <div class="card">
+        <h2>Robustness, and the data-center question</h2>
+        <p data-fill="robust"></p>
+        <figure class="chart">
+          <figcaption>Heat slope, pp of share per extra alert day, with 95% interval (±1.96 × HC3 SE)</figcaption>
+          <div id="forest"></div>
+        </figure>
+        <p data-fill="h2"></p>
+      </div>
+    </section>
+
+    <section class="step" data-mode="excess" data-view="france-tilt">
+      <div class="card">
+        <h2>What this does and does not show</h2>
+        <ul class="limits">
+          <li><strong>Media attention, not perception.</strong> No readers were surveyed. We measure what newspapers published, not what residents think.</li>
+          <li><strong>Web only.</strong> Media Cloud indexes online articles. Print editions and paywalled pages may be missing.</li>
+          <li><strong>Collection gaps.</strong> Several titles have no articles at all in one summer. These are treated as missing data, not as zero coverage.</li>
+          <li><strong>Small numerators.</strong> Across the 15 sample areas, environmental-AI articles number <span data-fill="pooled"></span>. One article more or less moves a share by 2 to 6 points.</li>
+          <li><strong>Shared content.</strong> Eight sample titles belong to the EBRA group, which syndicates articles. A check that drops repeated headlines is in the robustness chart.</li>
+        </ul>
+        <p>The research is <strong>exploratory</strong>. With 15 areas, a small effect would go undetected, so “no association found” is not proof that there is none.</p>
+        <p class="note">Use the buttons at the top to explore each layer, or open the table of all 32 areas.</p>
+      </div>
+    </section>
+
+    <footer class="step credits" data-mode="excess" data-view="france-tilt">
+      <div class="card">
+        <h2>Sources and method</h2>
+        <ul class="sources">
+          <li>Heatwave alerts: Source : Météo-France, vigilance archive (data.gouv.fr, Licence Ouverte 2.0).</li>
+          <li>Data centers: <em>Le nuage était sous nos pieds</em> participative map (uMap 1289485), ODbL. This is an activist source and was spot-checked.</li>
+          <li>Articles: Media Cloud, France “State &amp; Local” collection and national outlets. Only counts are published here.</li>
+          <li>Population and density: INSEE.</li>
+          <li>Basemap: © OpenStreetMap contributors © CARTO.</li>
+        </ul>
+        <p class="note">Model: weighted least squares of the regional excess on the change in heat, controlling for 2025 heat and log density. The weights are n₂₀₂₅·n₂₀₂₆/(n₂₀₂₅+n₂₀₂₆) AI articles, with HC3 standard errors and a permutation test. The page draws its figures from notebooks 05–07 (<span data-fill="generated"></span>).</p>
+        <p class="note"><strong>AI-use disclosure:</strong> Claude Code (Anthropic) helped write the data-processing notebooks and this page. The team checked every output against the source tables, as recorded in the project's AI use log.</p>
+        <p class="note">Team Capuccino: Carolina Moraes Rios, Diego Picchi, Francesca Corno, Rumi Schemmerer, Taewan Ham.</p>
+      </div>
+    </footer>
+  </main>
+
+  <dialog id="tableDialog" aria-labelledby="tableTitle">
+    <div class="dialog-head">
+      <h2 id="tableTitle">All 32 press areas</h2>
+      <button class="ghost" id="tableClose" aria-label="Close table">Close</button>
+    </div>
+    <div class="table-wrap"><table id="dataTable"></table></div>
+  </dialog>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/deck.gl@9.1.14/dist.min.js"></script>
+<script src="data.js"></script>
+<script src="story.js"></script>
+</body>
+</html>
