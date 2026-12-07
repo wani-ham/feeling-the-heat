@@ -332,7 +332,7 @@
     const S = P.filter(p => p.in_sample);
     const W = 520, H = 330, m = { l: 40, r: 14, t: 12, b: 36 };
     const xs = S.map(p => p.heat_or_days_change), ys = S.map(p => p.d_share_excess * 100);
-    const x0 = Math.floor((Math.min(...xs) - 2) / 5) * 5, x1 = Math.ceil((Math.max(...xs) + 2) / 5) * 5;
+    const x0 = Math.floor((Math.min(...xs) - 2) / 5) * 5, x1 = Math.ceil((Math.max(...xs) + 11) / 5) * 5;
     const yM = Math.ceil(Math.max(...ys.map(Math.abs)) + 0.5);
     const X = scale(x0, x1, m.l, W - m.r), Y = scale(-yM, yM, H - m.b, m.t);
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
@@ -370,10 +370,14 @@
     const byX = [...S].sort((a, b) => a.heat_or_days_change - b.heat_or_days_change);
     const lab = new Set([byY[0], byY[byY.length - 1], byX[0], byX[byX.length - 1]]);
     lab.forEach(p => {
-      const cx = X(p.heat_or_days_change), cy = Y(p.d_share_excess * 100), right = cx < W * 0.7;
-      // Points at the right edge get their label above, so it does not run over neighbours
-      if (right) el("text", { class: "lbl", x: cx + rOf(p) + 4, y: cy + 3.5 }, svg, p.press_area);
-      else el("text", { class: "lbl", x: cx + rOf(p), y: cy - rOf(p) - 5, "text-anchor": "end" }, svg, p.press_area);
+      // Label to the right of the point; long names wrap onto two lines at the middle space
+      const cx = X(p.heat_or_days_change), cy = Y(p.d_share_excess * 100), x = cx + rOf(p) + 4;
+      const words = p.press_area.split(" ");
+      const lines = p.press_area.length > 18 && words.length > 1
+        ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")]
+        : [p.press_area];
+      const t = el("text", { class: "lbl", x, y: cy + 3.5 - (lines.length - 1) * 6.5 }, svg);
+      lines.forEach((ln, i) => el("tspan", { x, dy: i ? 13 : 0 }, t, ln));
     });
     document.getElementById("scatter").appendChild(svg);
 
@@ -386,7 +390,7 @@
   /* ---------- Forest plot: sensitivity ---------- */
   function drawForest() {
     const rows = R.h1_sensitivity.filter(r => r.coef_pp_per_day != null && r.se_pp != null);
-    const W = 520, rowH = 21, m = { l: 250, r: 14, t: 6, b: 30 }, H = m.t + m.b + rows.length * rowH;
+    const W = 520, rowH = 21, m = { l: 300, r: 14, t: 6, b: 30 }, H = m.t + m.b + rows.length * rowH;
     const lo = rows.map(r => r.coef_pp_per_day - 1.96 * r.se_pp), hi = rows.map(r => r.coef_pp_per_day + 1.96 * r.se_pp);
     const a = Math.floor(Math.min(...lo) * 4) / 4, b = Math.ceil(Math.max(...hi) * 4) / 4;
     const X = scale(a, b, m.l, W - m.r);
@@ -400,7 +404,7 @@
     el("text", { x: (m.l + W - m.r) / 2, y: H - 3, "text-anchor": "middle" }, svg, "pp per extra alert day");
     rows.forEach((r, i) => {
       const y = m.t + i * rowH + rowH / 2, main = r.specification === "Main model";
-      const name = r.specification.length > 40 ? r.specification.slice(0, 39) + "…" : r.specification;
+      const name = r.specification.length > 42 ? r.specification.slice(0, 41) + "…" : r.specification;
       el("text", { x: m.l - 10, y: y + 3.5, "text-anchor": "end", class: main ? "lbl" : "" }, svg, `${name} (n=${r.n_areas})`);
       el("line", { class: "ci", x1: X(lo[i]), x2: X(hi[i]), y1: y, y2: y }, svg);
       const c = el("circle", { class: "est" + (main ? " main" : ""), cx: X(r.coef_pp_per_day), cy: y, r: main ? 5 : 4 }, svg);
