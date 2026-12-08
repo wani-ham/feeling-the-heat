@@ -177,6 +177,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
 @media (max-width: 760px) {
   .step { align-items: flex-end; padding: 0 10px 4vh; }
   .step .card, .step.wide .card { max-width: none; width: 100%; }
+  .step .card { max-height: calc(100vh - 140px); overflow-y: auto; }
   .chrome { top: 8px; right: 8px; left: 8px; align-items: stretch; max-width: none; }
   .seg { justify-content: center; flex-wrap: wrap; }
   .seg button { flex: 1 1 auto; padding: 6px 6px; font-size: 11.5px; }
@@ -189,3 +190,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .35); }
   .scrollcue { animation: none; }
   .step .card { transition: none; }
 }
+
+ul.sources code { font-size: 12.5px; background: var(--grid); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
+ul.sources code.query { display: block; margin: 4px 0 6px; padding: 6px 8px; line-height: 1.5; }

@@ -23,6 +23,9 @@
   // Diverging blue <-> red, neutral grey midpoint: regional excess
   const DIV = (dark ? ["#1b64be", "#519ced", "#383838", "#eb6263", "#c8383a"]
                     : ["#1757ac", "#6aabf1", "#efefef", "#f08a8a", "#b52a2b"]).map(hex);
+  const F = D.findings;
+  const STORY = dark ? hex("#9887ef") : hex("#6a4ce2"); // papers that ran the syndicated story
+  const storyAreas = new Set(F.story.press_areas);
   const DC_LABEL = { planned: "Planned data center", existing: "Existing only", none: "No mapped data center" };
 
   const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
@@ -59,6 +62,11 @@
     else if (m === "heat2026") c = ramp(HEAT, p.heat_or_days_2026 / HEAT_MAX);
     else if (m === "heatchange") c = p.heat_or_days_change < 0 ? DIV[1] : ramp(HEAT, p.heat_or_days_change / CHANGE_MAX);
     else if (m === "datacenters") { c = C[p.dc_status]; a = 95; }
+    else if (m === "findings") {
+      if (storyAreas.has(p.press_area)) { c = STORY; a = 215; }
+      else if (p.in_sample) { c = NEUTRAL; a = 190; }
+      else { c = C.insufficient; a = 110; }
+    }
     else if (m === "excess") {
       if (!p.in_sample) { c = C.insufficient; a = 150; }
       else c = ramp(DIV, 0.5 + (p.d_share_excess * 100) / (2 * EXCESS_MAX));
@@ -75,7 +83,7 @@
       default: return 0;
     }
   }
-  const flat = () => ["outline", "national", "datacenters"].includes(state.mode);
+  const flat = () => ["outline", "national", "datacenters", "findings"].includes(state.mode);
 
   /* ---------- Callout labels per mode ---------- */
   function callouts() {
@@ -86,6 +94,13 @@
     if (m === "heat2025") list = pick(P, "heat_or_days_2025", 2);
     else if (m === "heat2026") list = pick(P, "heat_or_days_2026", 2);
     else if (m === "heatchange") list = [...pick(P, "heat_or_days_change", 2), ...pick(P, "heat_or_days_change", 1, false)];
+    else if (m === "findings") {
+      const st = AREAS.filter(f => storyAreas.has(f.properties.press_area)).map(f => f.properties.label);
+      // Above the northernmost purple area, where the map is empty
+      const top = Math.max(...st.map(l => l[1])), lon = st.reduce((a, l) => a + l[0], 0) / st.length;
+      return [{ text: `Same Meta story in ${F.story.n_papers} papers`, pos: [lon, top + 0.9, 2000] },
+              ...F.projects.map(d => ({ text: d.label, pos: [d.lon, d.lat, 34000] }))];
+    }
     else if (m === "excess") {
       const s = P.filter(p => p.in_sample);
       list = [...pick(s, "d_share_excess", 2), ...pick(s, "d_share_excess", 2, false)];
@@ -127,6 +142,14 @@
         diskResolution: 10, radius: 2600, extruded: true,
         getPosition: d => [d[0], d[1]], getFillColor: d => [...C[d[2]], 235],
         getElevation: state.mode === "datacenters" ? 14000 : 0,
+        updateTriggers: { getElevation: state.mode },
+        transitions: { getElevation: { duration: 900 } },
+      }),
+      new deckLib.ColumnLayer({
+        id: "projects", data: F.projects, visible: state.mode === "findings", pickable: true,
+        diskResolution: 12, radius: 5500, extruded: true,
+        getPosition: d => [d.lon, d.lat], getFillColor: [...C.planned, 240],
+        getElevation: state.mode === "findings" ? 30000 : 0,
         updateTriggers: { getElevation: state.mode },
         transitions: { getElevation: { duration: 900 } },
       }),
@@ -226,6 +249,12 @@
     else if (m === "heatchange")
       h = heatRamp("Change in alert days, 2026 − 2025", CHANGE_MAX, "Height: increase only.") +
         `<div class="row"><span class="box" style="background:rgb(${DIV[1]})"></span>Fewer days than in 2025 (shown flat)</div>`;
+    else if (m === "findings")
+      h = `<div class="ttl">What the articles show</div>
+        <div class="row"><span class="box" style="background:rgb(${STORY})"></span>Ran the same syndicated Meta story (${F.story.n_papers} papers)</div>
+        <div class="row"><span class="dot" style="background:rgb(${C.planned})"></span>Local data-center project with local coverage</div>
+        <div class="row"><span class="box" style="background:rgb(${NEUTRAL})"></span>Other analysed area</div>
+        <div class="row"><span class="box" style="background:rgb(${C.insufficient})"></span>Insufficient data</div>`;
     else if (m === "datacenters")
       h = `<div class="ttl">Data centers (map of 23 Nov 2026)</div>
         <div class="row"><span class="dot" style="background:rgb(${C.existing})"></span>Existing site (${R.n_sites.existing})</div>
@@ -310,6 +339,17 @@
     fillText("h2", `<strong>H2a and H2b</strong> ask whether the link is stronger where there are more data-center sites. Almost every analysable area has at least one, so we use the number of sites. ` +
       `The interaction is ${per(tot)} for all sites, ${per(h2a)} for existing sites and ${per(h2b)} for planned ones. ` +
       `<strong>The number of data centers does not change the heat link.</strong>`);
+    const day = new Date(F.story.date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    const N2 = R.national;
+    fillText("findings-intro", `Reading the ${F.n_env_articles} articles behind these numbers points to two other forces.`);
+    fillText("findings-story", `<strong>Syndication.</strong> On ${day}, ${["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][F.story.n_papers] || F.story.n_papers} EBRA papers (purple) ran the same agency story on Meta dropping its clean-energy pledge. ` +
+      `That one story is <strong>${F.story_copies} of the ${F.extra_2026}</strong> extra articles in 2026: without it, the regional share would have <em>fallen</em> from ${pct(F.share_2025)} to ${pct(F.share_2026_without_story)} instead of rising to ${pct(F.share_2026)}.`);
+    fillText("findings-local", `<strong>Local projects.</strong> The truly local articles cover data centers planned or contested nearby (orange): ` +
+      (ps => ps.slice(0, -1).join(", ") + " and " + ps[ps.length - 1])(F.projects.map(d =>
+        esc(d.label.replace(", near ", " near ").replace(", plaine", " in the plaine").replace(", ", " at ")))) + ". " +
+      `This is a pattern from reading the articles, not a tested effect.`);
+    fillText("findings-overall", `Overall, AI's environmental footprint stays marginal, at about 3% of AI articles in 2026 (national ${pct(N2.share_2026)}, regional ${pct(F.share_2026)}). ` +
+      `Coverage seems to follow <strong>syndication and local projects</strong> more than local weather.`);
     const sp = R.sample_pooled;
     fillText("pooled", `${sp.env_2025} in summer 2025 and ${sp.env_2026} in summer 2026, out of ${sp.n_2025} and ${sp.n_2026} AI articles`);
     fillText("generated", `data exported ${R.generated}`);
@@ -497,6 +537,10 @@
         if (info.layer && info.layer.id === "areas" && info.object) {
           setHighlight(null);
           showTip(areaTip(info.object.properties), info.x, info.y);
+        } else if (info.layer && info.layer.id === "projects" && info.object) {
+          const d = info.object;
+          showTip(`<div class="t">${esc(d.label)}</div><div class="d">Data-center project covered by <em>${esc(d.article_area)}</em>` +
+            (d.site_area !== d.article_area ? `, although the site lies in the <em>${esc(d.site_area)}</em> area` : "") + `.</div>`, info.x, info.y);
         } else if (info.layer && info.layer.id === "sites" && info.object) {
           showTip(siteTip(info.object), info.x, info.y);
         } else hideTip();
