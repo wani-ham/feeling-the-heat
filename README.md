@@ -2,7 +2,7 @@
 
 A scroll story with a 3D map of France's 32 regional press areas. It asks whether the change in heatwave alerts between summer 2025 and summer 2026 is associated with a change in local news attention to AI's environmental impact.
 
-Sciences Po, "Digital and AI-related challenges at the crossroads of Culture, Economics and Politics", Autumn 2026. Team Capuccino.
+Sciences Po, "Digital and AI-related challenges at the crossroads of Culture, Economics and Politics", Autumn 2026. Team Cappuccino.
 
 ## Files
 
