@@ -452,7 +452,9 @@
     });
     document.getElementById("forest").appendChild(svg);
     const allCross = rows.every((r, i) => lo[i] < 0 && hi[i] > 0);
-    fillText("robust", `We re-estimated the H1 slope ${rows.length - 1} times, changing one choice each time. We fixed this list before seeing any results. ` +
+    const notDrawn = R.h1_sensitivity.length - rows.length;
+    fillText("robust", `We re-estimated the H1 slope ${R.h1_sensitivity.length - 1} times, changing one choice each time. We fixed this list before seeing any results. ` +
+      (notDrawn ? `The chart shows the ${rows.length - 1} measured in percentage points; the count model, in log-odds, is in the report. ` : "") +
       (allCross ? "Every interval crosses zero." : `${rows.filter((r, i) => !(lo[i] < 0 && hi[i] > 0)).length} of ${rows.length} intervals exclude zero.`));
   }
 
